@@ -2,7 +2,7 @@
 
 Contrôle parental complet piloté par le DNS d'une Freebox (Delta) : profils, quotas, plages horaires, blocages par service/appareil, intégration des filtres WiFi et dashboard web temps réel.
 
-> Déployé en production sur une VM Ubuntu 24.04 (systemd). Le repo source reste privé ; ce repo publie uniquement des releases (snapshot du code).
+> Déployé en production sur une VM Ubuntu 24.04 (systemd) **hébergée sur la Freebox Delta elle-même** (fonction VM de la Freebox, la box servant d'hyperviseur/NAS) — le DNS Control tourne donc physiquement sur le routeur du réseau, pas sur une machine distante. Le repo source reste privé ; ce repo publie uniquement des releases (snapshot du code).
 
 ## Fonctionnalités
 
