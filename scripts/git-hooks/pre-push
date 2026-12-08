@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Pre-push: audit complet de l'arbre de travail + de l'historique sortant (projet PUBLIC)
+set -u
+cd "$(git rev-parse --show-toplevel)"
+UPSTREAM=$(git rev-parse --abbrev-ref @{upstream} 2>/dev/null || echo "origin/main")
+# 1) Arbre de travail entier
+python3 scripts/audit_secrets.py $(git ls-files) && RC1=0 || RC1=1
+# 2) Commits sortants (diff origin..HEAD) -> fichier temporaire
+OUTGOING=$(git log "$UPSTREAM"..HEAD -p --no-merges 2>/dev/null)
+if [ -n "$OUTGOING" ]; then
+  TMPD=$(mktemp -d)
+  printf '%s' "$OUTGOING" > "$TMPD/diff.txt"
+  python3 scripts/audit_secrets.py "$TMPD/diff.txt" && RC2=0 || RC2=1
+  rm -rf "$TMPD"
+else
+  RC2=0
+fi
+[ "$RC1" = "0" ] && [ "$RC2" = "0" ]

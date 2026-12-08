@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+.venv/
+*.db
+*.sqlite
+.env
+config.local.yaml
+data/*.db
+data/*.sqlite
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.secrets/
+*token*.txt
+
+# TLS DoT (certs/clés locales)
+data/*.key
+data/*.crt
+.hermes/

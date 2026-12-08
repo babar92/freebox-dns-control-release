@@ -1,0 +1,19 @@
+name: Audit secrets
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # historique complet pour scanner les diffs entrants
+      - name: Scan arbre de travail
+        run: python3 scripts/audit_secrets.py $(git ls-files)
+      - name: Scan historique (commits poussés)
+        if: github.event_name == 'pull_request'
+        run: |
+          git log origin/${{ github.base_ref }}..HEAD -p --no-merges | python3 scripts/audit_secrets.py

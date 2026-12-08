@@ -1,0 +1,101 @@
+app:
+  name: "Freebox DNS Control"
+  timezone: "Europe/Paris"
+  log_level: "INFO"
+
+dns:
+  bind_host: "0.0.0.0"
+  # Use 5353 for non-root testing; 53 requires root/capability in production
+  bind_port: 5353
+  upstream_servers:
+    - "1.1.1.1"
+    - "8.8.8.8"
+  block_ttl: 60
+  timeout: 3.0
+
+web:
+  host: "0.0.0.0"
+  port: 8085
+  reload: false
+
+database:
+  path: "/home/freebox/freebox-dns-control/data/freebox_dns.db"
+
+devices:
+  # Static mapping optional; auto-discovery is preferred
+  static: {}
+
+  discovery:
+    enabled: true
+    # Interval in seconds for refreshing Freebox DHCP leases
+    interval: 300
+    # Passive discovery from DNS queries is implicit (source IP is logged)
+    arp: true
+
+services:
+  tiktok:
+    label: "TikTok"
+    icon: "🎵"
+    domains:
+      - "tiktok.com"
+      - "tiktokv.com"
+      - "musical.ly"
+      - "tiktokcdn.com"
+  youtube:
+    label: "YouTube"
+    icon: "▶️"
+    domains:
+      - "youtube.com"
+      - "googlevideo.com"
+      - "ytimg.com"
+  instagram:
+    label: "Instagram"
+    icon: "📸"
+    domains:
+      - "instagram.com"
+      - "cdninstagram.com"
+  snapchat:
+    label: "Snapchat"
+    icon: "👻"
+    domains:
+      - "snapchat.com"
+      - "snapkit.co"
+  steam:
+    label: "Steam"
+    icon: "🎮"
+    domains:
+      - "steampowered.com"
+      - "steamcommunity.com"
+      - "steamcontent.com"
+      - "steamserver.net"
+      - "steamstatic.com"
+      - "steamusercontent.com"
+      - "steam-chat.com"
+      - "steamgames.com"
+      - "steampipe.akamaized.net"
+
+toggle:
+  # IP of the VM/device running the DNS proxy
+  proxy_dns: "192.168.1.10"
+  # "manual" or "auto" (auto-failover when proxy is unreachable)
+  mode: "manual"
+  # Initial state at startup: "proxy" or "classic"
+  default_state: "proxy"
+  # DNS to use in classic mode (null = Freebox/ISP default)
+  classic_dns: null
+  # Secondary DNS when proxy is active (Cloudflare fallback, OpenDNS is blocked in France)
+  proxy_secondary_dns: "1.0.0.1"
+
+freebox:
+  enabled: true
+  host: "mafreebox.freebox.fr"
+  port: 443
+  # Created after pairing (scripts/pair_freebox.py).
+  # You can also store it in a separate file (recommended) and set token_path below.
+  app_token: null
+  token_path: ".secrets/freebox_token.txt"
+  app_id: "freebox-dns-control"
+  # Required permissions: settings (change DNS) + lan (read devices/DHCP)
+  permissions:
+    - "settings"
+    - "lan"

@@ -1,0 +1,17 @@
+[Unit]
+Description=Freebox DNS Control
+After=network.target
+
+[Service]
+Type=simple
+User=dns-proxy
+WorkingDirectory=/home/dns-proxy/freebox-dns-control
+Environment=PATH=/home/dns-proxy/freebox-dns-control/.venv/bin
+ExecStart=/home/dns-proxy/freebox-dns-control/.venv/bin/python /home/dns-proxy/freebox-dns-control/scripts/run_systemd.py
+Restart=always
+RestartSec=5
+AmbientCapabilities=CAP_NET_BIND_SERVICE CAP_NET_RAW CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_NET_RAW CAP_NET_ADMIN
+
+[Install]
+WantedBy=multi-user.target

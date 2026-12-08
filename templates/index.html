@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Freebox DNS Control</title>
+  <link rel="stylesheet" href="/static/style.css?v=92">
+  <script src="/static/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">🛡️</div>
+        <div>
+          <div class="brand-title">DNS Control</div>
+          <div class="brand-subtitle">Suivi parental</div>
+        </div>
+      </div>
+      <div class="sidebar-kpis">
+        <div class="kpi-row">
+          <div class="kpi"><span id="kpi-devices">0</span><label>Appareils</label></div>
+          <div class="kpi"><span id="kpi-online">0</span><label>En ligne</label></div>
+          <div class="kpi"><span id="kpi-queries">0</span><label>Requêtes</label></div>
+          <div class="kpi"><span id="kpi-blocked">0</span><label>Bloquées</label></div>
+        </div>
+      </div>
+      <nav class="nav">
+        <select id="section-select" class="section-select" onchange="navigateTo(this.value)">
+          <option value="profiling" selected>⏱ Profiling 24 h</option>
+          <option value="live">📡 Activité en direct</option>
+          <option value="bandwidth">📈 Bande passante</option>
+          <option value="devices">📱 Appareils</option>
+          <option value="wifi">🌙 Coupures WiFi</option>
+          <option value="history">🕐 Historique</option>
+          <option value="static-leases">📝 Baux statiques</option>
+          <option value="blocks">🚫 Blocages</option>
+        </select>
+      </nav>
+      <div class="sidebar-filters">
+        <select id="device-status-filter" class="input sidebar-status-filter" onchange="renderDevices()">
+          <option value="online" selected>En ligne</option>
+          <option value="offline">Hors ligne</option>
+          <option value="all">Tous</option>
+        </select>
+      </div>
+      <div class="wifi-cuts-widget" id="wifi-cuts-widget" style="display:none"></div>
+      <div class="sidebar-footer">
+        <div class="status-row">
+          <span id="agent-status-pill" class="status-pill status-idle" title="Vibe coding : aucune activité en cours"><span class="status-pill-dot"></span><span id="agent-status-text">Vibe coding repos</span></span>
+        </div>
+        <div class="mode-dns-block">
+          <div class="mode-dns-label">Mode DNS</div>
+          <div class="toggle-row" id="toggle-row">
+            <span class="toggle-text" id="toggle-text-off">Classique</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggle-input">
+              <span class="toggle-slider"></span>
+            </label>
+            <span class="toggle-text active" id="toggle-text-on">Proxy</span>
+          </div>
+          <p class="toggle-hint" id="toggle-hint"></p>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <h1>Bande passante</h1>
+        <div class="topbar-actions">
+          <button id="theme-toggle" class="btn btn-icon" title="Mode nuit">🌙</button>
+        </div>
+      </header>
+        <section class="bandwidth-hero">
+          <div class="bandwidth-widget">
+            <div class="bw-title">Bande passante</div>
+            <div class="bw-chart-wrap">
+              <div class="bw-chart-scroll"><canvas id="bw-chart"></canvas></div>
+            </div>
+            <div class="bw-legend">
+              <div class="bw-legend-item">
+                <span class="bw-dot down"></span>
+                <span class="bw-label">Down</span>
+                <span class="bw-stat"><span class="bw-stat-label">Cur</span><span id="bw-down-cur">—</span></span>
+                <span class="bw-stat"><span class="bw-stat-label">Avg</span><span id="bw-down-avg">—</span></span>
+                <span class="bw-stat"><span class="bw-stat-label">Max</span><span id="bw-down-max">—</span></span>
+              </div>
+              <div class="bw-legend-item">
+                <span class="bw-dot up"></span>
+                <span class="bw-label">Up</span>
+                <span class="bw-stat"><span class="bw-stat-label">Cur</span><span id="bw-up-cur">—</span></span>
+                <span class="bw-stat"><span class="bw-stat-label">Avg</span><span id="bw-up-avg">—</span></span>
+                <span class="bw-stat"><span class="bw-stat-label">Max</span><span id="bw-up-max">—</span></span>
+              </div>
+              <div class="bw-meta" id="bw-state">—</div>
+            </div>
+            <div class="bw-peaks" id="bw-peaks"></div>
+          </div>
+          <div class="system-sensors" id="system-sensors"></div>
+        </section>
+
+      <section id="profiling" class="section">
+        <div class="section-header">
+          <div>
+            <h2>Profiling 24 h</h2>
+            <p class="section-desc">Temps consommé par application et par appareil, pour chaque profil — enfants en premier</p>
+          </div>
+        </div>
+        <div id="quotas-panel" class="profiling-grid" style="margin-top:16px"></div>
+        <div id="profiling-cards" class="profiling-grid">
+          <p class="empty">Chargement…</p>
+        </div>
+        <div id="nightly-sessions" class="nightly-grid"></div>
+      </section>
+      <section id="live" class="section">
+        <div class="section-header">
+          <div>
+            <h2>Activité en direct</h2>
+            <p class="section-desc">Requêtes DNS en temps réel — profil et appareil filtrables</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="live-card-header">
+            <h3>Activité en direct</h3>
+            <span class="live-dot-wrap"><span class="live-pulse"></span>temps réel</span>
+          </div>
+          <div class="live-feed-filters">
+            <select id="live-profile-filter" class="input" onchange="loadLiveFeed()">
+              <option value="">Tous les profils</option>
+            </select>
+            <select id="live-device-filter" class="input" onchange="loadLiveFeed()">
+              <option value="">Tous les appareils</option>
+            </select>
+          </div>
+          <div class="live-feed-toolbar">
+            <button id="wire-mode-btn" class="btn btn-secondary" onclick="toggleWireMode()">🖥 Fil (wireshark)</button>
+            <button id="wire-pause-btn" class="btn btn-secondary" onclick="toggleWirePause()" disabled>⏸ Pause</button>
+            <button id="wire-clear-btn" class="btn btn-secondary" onclick="clearWireLog()" disabled>🧹</button>
+          </div>
+          <div id="capture-panel" class="capture-panel" style="display:none">
+            <div class="capture-head">
+              <span class="capture-rec" id="capture-rec">🔴 REC</span>
+              <span class="capture-domain" id="capture-domain"></span>
+              <span class="capture-stats" id="capture-stats"></span>
+              <button class="btn btn-secondary" onclick="closeCapture()">← Arrêter et revenir</button>
+            </div>
+            <div class="capture-ips" id="capture-ips"></div>
+            <div id="capture-lines" class="capture-lines"></div>
+          </div>
+          <div class="live-feed" id="live-feed"></div>
+        </div>
+      </section>
+
+      <section id="devices" class="section">
+        <div class="section-header">
+          <div>
+            <h2>Appareils</h2>
+            <p class="section-desc">Appareils détectés sur le réseau local</p>
+          </div>
+          <button id="refresh-devices" class="btn btn-secondary">🔄 Rafraîchir</button>
+        </div>
+        <div class="device-grid" id="device-list"></div>
+      </section>
+
+      </section>
+
+      </section>
+
+      <section id="wifi" class="section">
+        <div class="section-header">
+          <div>
+            <h2>Coupures WiFi planifiées</h2>
+            <p class="section-desc">Coupe le WiFi Freebox des appareils d'un profil pendant la fenêtre choisie (filtres MAC — anti-bypass DNS)</p>
+          </div>
+        </div>
+        <div class="card">
+          <h3>➕ Nouveau plan de coupure</h3>
+          <div class="wifi-form">
+            <select id="wifi-profile-select"></select>
+            <div class="wifi-days" id="wifi-days">
+              <label><input type="checkbox" value="0" checked>Lun</label>
+              <label><input type="checkbox" value="1" checked>Mar</label>
+              <label><input type="checkbox" value="2" checked>Mer</label>
+              <label><input type="checkbox" value="3" checked>Jeu</label>
+              <label><input type="checkbox" value="4" checked>Ven</label>
+              <label><input type="checkbox" value="5">Sam</label>
+              <label><input type="checkbox" value="6">Dim</label>
+            </div>
+            <div class="wifi-excl" id="wifi-excl">
+              <span class="wifi-excl-title">🛡 Garde le WiFi :</span>
+              <span class="wifi-excl-hint">(choisis un profil pour voir ses appareils)</span>
+            </div>
+            <label>De <input type="time" id="wifi-start" value="22:00"></label>
+            <label>à <input type="time" id="wifi-end" value="07:00"></label>
+            <button class="btn btn-primary" onclick="createWifiSchedule()">Créer le plan</button>
+          </div>
+        </div>
+        <div id="wifi-schedules" class="wifi-schedules">
+          <p class="empty">Chargement…</p>
+        </div>
+      </section>
+
+      <section id="history" class="section">
+        <div class="section-header">
+          <div>
+            <h2>Historique</h2>
+            <p class="section-desc">Sites visités — fouille par appareil, profil, service et période</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="history-filters">
+            <select id="history-device" class="input" onchange="historyFilterChanged()"><option value="">Tous les appareils</option></select>
+            <select id="history-profile" class="input" onchange="historyFilterChanged()"><option value="">Tous les profils</option></select>
+            <select id="history-service" class="input" onchange="historyFilterChanged()"><option value="">Tous les services</option></select>
+            <select id="history-range" class="input" onchange="historyFilterChanged()">
+              <option value="1">Aujourd'hui</option>
+              <option value="7" selected>7 derniers jours</option>
+              <option value="30">30 derniers jours</option>
+              <option value="90">90 derniers jours</option>
+            </select>
+            <select id="history-status" class="input" onchange="historyFilterChanged()">
+              <option value="all">Tout</option>
+              <option value="blocked">Bloqués seulement</option>
+              <option value="allowed">Autorisés seulement</option>
+            </select>
+            <input type="text" id="history-search" class="input" placeholder="Rechercher un domaine..." oninput="historySearchDebounced()">
+            <span id="history-spinner" class="history-spinner" style="display:none" title="Calcul en cours...">⏳</span>
+            <button class="btn btn-secondary" onclick="loadHistory(1)">🔄 Actualiser</button>
+          </div>
+          <div class="history-kpis">
+            <div class="kpi"><span id="h-kpi-requests">0</span><label>Requêtes</label></div>
+            <div class="kpi"><span id="h-kpi-domains">0</span><label>Domaines</label></div>
+            <div class="kpi"><span id="h-kpi-minutes">0</span><label>Temps actif</label></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><h3>Top sites visités</h3><div class="service-bars" id="history-top-domains"></div></div>
+          <div class="card"><h3>Temps par service (période)</h3><div class="service-bars" id="history-service-bars"></div></div>
+        </div>
+        <div class="card">
+          <h3>Activité par heure</h3>
+          <canvas id="history-hourly-chart" height="90"></canvas>
+        </div>
+        <div class="card">
+          <h3>Requêtes détaillées</h3>
+          <table class="data-table" id="history-table">
+            <thead>
+              <tr><th>Heure</th><th>Domaine</th><th>Service</th><th>Appareil</th><th>Statut</th></tr>
+            </thead>
+            <tbody id="history-tbody"><tr><td colspan="5" class="empty">Chargement...</td></tr></tbody>
+          </table>
+          <div class="history-pagination">
+            <button class="btn btn-secondary" id="history-prev" onclick="historyPrevPage()">← Précédent</button>
+            <span id="history-page-info">1 / 1</span>
+            <button class="btn btn-secondary" id="history-next" onclick="historyNextPage()">Suivant →</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="static-leases" class="section">
+        <div class="section-header">
+          <div>
+            <h2>Baux statiques DHCP</h2>
+            <p class="section-desc">IP fixes assignées par la Freebox</p>
+          </div>
+          <button id="refresh-static-leases" class="btn btn-secondary">🔄 Rafraîchir</button>
+        </div>
+        <div class="card">
+          <table class="data-table" id="static-leases-table">
+            <thead>
+              <tr>
+                <th class="sortable" data-col="mac" onclick="sortStaticLeases('mac')">MAC</th>
+                <th class="sortable" data-col="ip" onclick="sortStaticLeases('ip')">IP</th>
+                <th class="sortable" data-col="hostname" onclick="sortStaticLeases('hostname')">Nom</th>
+                <th class="sortable" data-col="comment" onclick="sortStaticLeases('comment')">Commentaire</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="static-lease-list"></tbody>
+          </table>
+        </div>
+        <div class="card" style="margin-top: 20px;">
+          <h3>Nouveau bail statique</h3>
+          <form id="static-lease-form" class="form-inline">
+            <input id="lease-mac" class="input" placeholder="MAC (aa:bb:cc:dd:ee:ff)" required pattern="^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$">
+            <input id="lease-ip" class="input" placeholder="IP (192.168.1.x)" required pattern="^192\.168\.1\.\d{1,3}$">
+            <input id="lease-hostname" class="input" placeholder="Nom (optionnel)">
+            <input id="lease-comment" class="input" placeholder="Commentaire (optionnel)">
+            <button type="submit" class="btn btn-primary">Ajouter</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="blocks" class="section">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Blocages actifs</h3>
+            <ul id="block-list" class="block-list"></ul>
+          </div>
+          <div class="card">
+            <h3>Règle profil + service</h3>
+            <form id="block-rule-form" class="form-stack">
+              <label>Profil</label>
+              <select id="rule-profile" class="input"><option value="">Tous les profils</option></select>
+              <label>Application</label>
+              <select id="rule-service" class="input">
+                <option value="tiktok">TikTok</option>
+                <option value="youtube">YouTube</option>
+                <option value="instagram">Instagram</option>
+                <option value="snapchat">Snapchat</option>
+                <option value="facebook">Facebook</option>
+                <option value="discord">Discord</option>
+                <option value="roblox">Roblox</option>
+                <option value="netflix">Netflix</option>
+                <option value="spotify">Spotify</option>
+                <option value="openai">IA / ChatGPT</option>
+              </select>
+              <label>Durée (minutes)</label>
+              <input id="rule-duration" class="input" type="number" value="60" min="1" required>
+              <button type="submit" class="btn btn-primary">Ajouter la règle</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3>Nouveau blocage simple</h3>
+            <form id="block-form" class="form-stack">
+              <label>Type</label>
+              <select id="target-type" class="input">
+                <option value="service">Service</option>
+                <option value="device">Appareil (MAC)</option>
+              </select>
+              <label>Cible</label>
+              <input id="target-id" class="input" placeholder="MAC ou service_key" required>
+              <label>Durée (minutes)</label>
+              <input id="duration" class="input" type="number" placeholder="15" min="1" required>
+              <label>Raison</label>
+              <input id="block-reason" class="input" placeholder="Optionnel">
+              <button type="submit" class="btn btn-primary">Bloquer</button>
+            </form>
+          </div>
+        </div>
+        <div class="grid-1">
+          <div class="card">
+            <h3>Règles actives</h3>
+            <ul id="block-rule-list" class="block-list"></ul>
+          </div>
+        </div>
+      </section>
+
+          </main>
+  </div>
+
+  <script src="/static/app.js?v=98"></script>
+</body>
+</html>

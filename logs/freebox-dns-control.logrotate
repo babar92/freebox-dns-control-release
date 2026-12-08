@@ -1,0 +1,23 @@
+/home/dns-proxy/freebox-dns-control/logs/*.log {
+    daily
+    missingok
+    rotate 14
+    compress
+    delaycompress
+    notifempty
+    create 0644 dns-proxy dns-proxy
+    sharedscripts
+    postrotate
+        /bin/systemctl reload freebox-dns-control >/dev/null 2>&1 || true
+    endscript
+}
+
+/home/dns-proxy/freebox-dns-control/logs/*.jsonl {
+    daily
+    missingok
+    rotate 90
+    compress
+    delaycompress
+    notifempty
+    create 0644 dns-proxy dns-proxy
+}
